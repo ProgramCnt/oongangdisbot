@@ -1,26 +1,20 @@
 import 'dotenv/config';
-import { Client, Events, GatewayIntentBits } from 'discord.js';
+import { Client, GatewayIntentBits } from 'discord.js';
 
-const token = process.env.DISCORD_TOKEN;
-
-if (!token) {
-  throw new Error('DISCORD_TOKEN 이 .env 에 설정되지 않았습니다.');
-}
+import loadCommands from './handlers/commandHandler.js';
+import loadEvents from './handlers/eventHandler.js';
 
 const client = new Client({
   intents: [GatewayIntentBits.Guilds],
 });
 
-client.once(Events.ClientReady, (readyClient) => {
-  console.log(`로그인 성공: ${readyClient.user.tag}`);
+async function start(): Promise<void> {
+  await loadCommands(client);
+  await loadEvents(client);
+  await client.login(process.env.DISCORD_TOKEN);
+}
+
+start().catch((error) => {
+  console.error('[BOT START ERROR]');
+  console.error(error);
 });
-
-client.on(Events.InteractionCreate, async (interaction) => {
-  if (!interaction.isChatInputCommand()) return;
-
-  if (interaction.commandName === 'ping') {
-    await interaction.reply('Pong!');
-  }
-});
-
-client.login(token);

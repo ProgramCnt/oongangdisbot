@@ -1,5 +1,8 @@
 import 'dotenv/config';
-import { REST, Routes, SlashCommandBuilder } from 'discord.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { REST, Routes } from 'discord.js';
 
 const token = process.env.DISCORD_TOKEN;
 const clientId = process.env.CLIENT_ID;
@@ -17,29 +20,40 @@ if (!guildId) {
   throw new Error('GUILD_ID 가 .env 에 설정되지 않았습니다.');
 }
 
-const commands = [
-  new SlashCommandBuilder()
-    .setName('ping')
-    .setDescription('봇 응답 상태를 확인합니다.')
-    .toJSON(),
-];
-
-const rest = new REST({ version: '10' }).setToken(token);
-
 async function deployCommands(): Promise<void> {
-  try {
-    console.log('슬래시 커맨드 등록 시작');
+  const commands: object[] = [];
 
-    await rest.put(
-      Routes.applicationGuildCommands(clientId, guildId),
-      { body: commands }
-    );
+  const commandsPath = path.join(__dirname, './commands');
+  const commandFiles = fs
+    .readdirSync(commandsPath)
+    .filter((file) => file.endsWith('.ts') || file.endsWith('.js'));
 
-    console.log('슬래시 커맨드 등록 완료');
-  } catch (error) {
-    console.error('슬래시 커맨드 등록 중 오류가 발생했습니다.');
-    console.error(error);
+  for (const file of commandFiles) {
+    const filePath = path.join(commandsPath, file);
+    const fileUrl = pathToFileURL(filePath).href;
+
+    const commandModule = await import(fileUrl);
+    const command = commandModule.default;
+
+    if (!command?.data) {
+      console.warn(`${file} 에 data 가 없습니다.`);
+      continue;
+    }
+
+    commands.push(command.data.toJSON());
   }
+
+  const rest = new REST({ version: '10' }).setToken(token);
+
+  await rest.put(
+    Routes.applicationGuildCommands(clientId, guildId),
+    { body: commands }
+  );
+
+  console.log(`슬래시 커맨드 ${commands.length}개 등록 완료`);
 }
 
-void deployCommands();
+deployCommands().catch((error) => {
+  console.error('슬래시 커맨드 등록 중 오류가 발생했습니다.');
+  console.error(error);
+});
