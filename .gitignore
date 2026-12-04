@@ -22,6 +22,7 @@ pnpm-debug.log*
 *.pid
 *.seed
 *.pid.lock
+data/
 
 # coverage / test output
 coverage/

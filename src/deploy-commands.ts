@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { REST, Routes } from 'discord.js';
 
 const token = process.env.DISCORD_TOKEN;
@@ -20,13 +20,15 @@ if (!guildId) {
   throw new Error('GUILD_ID 가 .env 에 설정되지 않았습니다.');
 }
 
+const deploymentConfig = { token, clientId, guildId };
+
 async function deployCommands(): Promise<void> {
   const commands: object[] = [];
 
-  const commandsPath = path.join(__dirname, './commands');
+  const commandsPath = path.join(path.dirname(fileURLToPath(import.meta.url)), './commands');
   const commandFiles = fs
     .readdirSync(commandsPath)
-    .filter((file) => file.endsWith('.ts') || file.endsWith('.js'));
+    .filter((file) => /^chzzkLink\.(ts|js)$/.test(file));
 
   for (const file of commandFiles) {
     const filePath = path.join(commandsPath, file);
@@ -43,10 +45,10 @@ async function deployCommands(): Promise<void> {
     commands.push(command.data.toJSON());
   }
 
-  const rest = new REST({ version: '10' }).setToken(token);
+  const rest = new REST({ version: '10' }).setToken(deploymentConfig.token);
 
   await rest.put(
-    Routes.applicationGuildCommands(clientId, guildId),
+    Routes.applicationGuildCommands(deploymentConfig.clientId, deploymentConfig.guildId),
     { body: commands }
   );
 

@@ -1,15 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Client } from 'discord.js';
 
 export default async function loadEvents(client: Client): Promise<void> {
 
-  const eventsPath = path.join(__dirname, '../events');
+  const eventsPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '../events');
 
   const eventFiles = fs
     .readdirSync(eventsPath)
-    .filter((file) => file.endsWith('.ts') || file.endsWith('.js'));
+    .filter((file) => /^interactionCreate\.(ts|js)$/.test(file));
 
   for (const file of eventFiles) {
 

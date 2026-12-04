@@ -1,15 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Client, Collection } from 'discord.js';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export default async function loadCommands(client: Client) {
   const commands = new Collection<string, any>();
 
-  const commandsPath = path.join(__dirname, '../commands');
+  const commandsPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '../commands');
   const commandFiles = fs
     .readdirSync(commandsPath)
-    .filter((file) => file.endsWith('.ts') || file.endsWith('.js'));
+    .filter((file) => /^chzzkLink\.(ts|js)$/.test(file));
 
   for (const file of commandFiles) {
     const filePath = path.join(commandsPath, file);

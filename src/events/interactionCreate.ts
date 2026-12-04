@@ -1,16 +1,17 @@
-import { Events, Interaction } from 'discord.js';
+import { Events } from 'discord.js';
+import type { Interaction } from 'discord.js';
 
 export default {
   name: Events.InteractionCreate,
   async execute(interaction: Interaction) {
     if (!interaction.isChatInputCommand()) return;
 
-    console.log(`[INTERACTION] ${interaction.commandName}`);
+    console.log(`[INTERACTION]  ${interaction.user.displayName} - ${interaction.commandName}`);
 
     const command = (interaction.client as any).commands.get(interaction.commandName);
 
     if (!command) {
-      console.log(`[COMMAND NOT FOUND] ${interaction.commandName}`);
+      console.log(`[COMMAND NOT FOUND] ${interaction.user.displayName} - ${interaction.commandName}`);
       return;
     }
 

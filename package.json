@@ -2,11 +2,13 @@
   "name": "my-discord-bot",
   "version": "1.0.0",
   "description": "Discord bot with discord.js",
+  "type": "module",
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx src/index.ts",
     "deploy": "tsx src/deploy-commands.ts",
     "build": "tsc",
+    "test": "node --import tsx --test tests/*.test.ts",
     "start": "node dist/index.js"
   },
   "keywords": [],
