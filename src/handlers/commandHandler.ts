@@ -9,7 +9,7 @@ export default async function loadCommands(client: Client) {
   const commandsPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '../commands');
   const commandFiles = fs
     .readdirSync(commandsPath)
-    .filter((file) => /^chzzkLink\.(ts|js)$/.test(file));
+    .filter((file) => /^chzzk(?:Link|Panel)\.(ts|js)$/.test(file));
 
   for (const file of commandFiles) {
     const filePath = path.join(commandsPath, file);

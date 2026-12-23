@@ -4,10 +4,31 @@ import { test } from 'node:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import type { Client } from 'discord.js';
+import type { ButtonInteraction, Client } from 'discord.js';
 import { createLink, consumeLink } from '../src/linking/state.js';
 import { startAccountLinkServer } from '../src/linking/server.js';
 import { LinkStore } from '../src/linking/store.js';
+import { beginLink, refreshNickname } from '../src/linking/buttons.js';
+import { MessageFlags } from 'discord.js';
+
+test('모바일 인증 링크는 본인에게만 표시하고 등록된 HTTPS 콜백을 그대로 전달한다', async (t) => {
+  const old = process.env;
+  process.env = { CHZZK_CLIENT_ID: 'test-id', CHZZK_CLIENT_SECRET: 'test-secret', CHZZK_REDIRECT_URI: 'https://example.org/callback' };
+  t.after(() => { process.env = old; });
+  let content = '';
+  await beginLink({
+    guildId: 'test-guild', user: { id: 'tester' },
+    reply: async (reply: { content: string; flags: number }) => {
+      assert.equal(reply.flags, MessageFlags.Ephemeral);
+      content = reply.content;
+    },
+  } as unknown as ButtonInteraction);
+  const link = new URL(content.split('\n').at(-1)!);
+  assert.equal(link.origin + link.pathname, 'https://chzzk.naver.com/account-interlock');
+  assert.equal(link.searchParams.get('redirectUri'), 'https://example.org/callback');
+  assert.ok(!content.includes('test-secret'));
+  assert.equal(consumeLink(link.searchParams.get('state')!)?.userId, 'tester');
+});
 
 test('같은 서버에서 재발급한 이전 링크와 10분이 지난 링크는 만료된다', (t) => {
   const start = Date.now();
@@ -73,6 +94,46 @@ test('인증 성공 시 요청한 멤버만 변경하고 링크 재사용은 거
   } finally {
     globalThis.fetch = originalFetch;
     await new Promise<void>((resolve, reject) => server!.close((error) => error ? reject(error) : resolve()));
+    await rm(directory, { recursive: true });
+  }
+});
+
+test('갱신 버튼은 저장된 본인의 채널을 조회해 닉네임을 변경한다', async () => {
+  process.env.CHZZK_CLIENT_ID = 'test-id';
+  process.env.CHZZK_CLIENT_SECRET = 'test-secret';
+  process.env.CHZZK_REDIRECT_URI = 'https://example.org/callback';
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'chzzk-refresh-test-'));
+  const store = new LinkStore(path.join(directory, 'links.json'));
+  await store.set('guild-1', 'user-1', 'channel-1');
+  let changed = '';
+  let reply = '';
+  const interaction = {
+    guildId: 'guild-1', user: { id: 'user-1' },
+    guild: { members: { fetch: async (id: string) => {
+      assert.equal(id, 'user-1');
+      return { manageable: true, setNickname: async (name: string) => { changed = name; } };
+    } } },
+    deferReply: async () => {},
+    editReply: async (value: string | { content: string }) => { reply = typeof value === 'string' ? value : value.content; },
+  } as unknown as ButtonInteraction;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    assert.equal(url.searchParams.get('channelIds'), 'channel-1');
+    return Response.json({ code: 200, content: { data: [{ channelId: 'channel-1', channelName: '새 치지직 이름' }] } });
+  };
+  try {
+    await refreshNickname(interaction, store);
+    assert.equal(changed, '새 치지직 이름');
+    assert.match(reply, /갱신했습니다/);
+    const unlinked = { ...interaction, user: { id: 'user-2' } } as ButtonInteraction;
+    await refreshNickname(unlinked, store);
+    assert.match(reply, /먼저 치지직 계정 연동/);
+    const owner = { ...interaction, guild: { members: { fetch: async () => ({ manageable: false }) } } } as unknown as ButtonInteraction;
+    await refreshNickname(owner, store);
+    assert.match(reply, /서버 소유자/);
+  } finally {
+    globalThis.fetch = originalFetch;
     await rm(directory, { recursive: true });
   }
 });

@@ -1,9 +1,23 @@
 import { Events } from 'discord.js';
 import type { Interaction } from 'discord.js';
+import { beginLink, LINK_BUTTON, REFRESH_BUTTON, refreshNickname } from '../linking/buttons.js';
 
 export default {
   name: Events.InteractionCreate,
   async execute(interaction: Interaction) {
+    if (interaction.isButton()) {
+      if (interaction.customId !== LINK_BUTTON && interaction.customId !== REFRESH_BUTTON) return;
+      try {
+        if (interaction.customId === LINK_BUTTON) await beginLink(interaction);
+        else await refreshNickname(interaction);
+      } catch (error) {
+        console.error('[BUTTON ERROR]', error);
+        const content = '처리 중 오류가 발생했습니다. 잠시 후 다시 시도하거나 관리자에게 문의해 주세요.';
+        if (interaction.deferred || interaction.replied) await interaction.editReply(content);
+        else await interaction.reply({ content, ephemeral: true });
+      }
+      return;
+    }
     if (!interaction.isChatInputCommand()) return;
 
     console.log(`[INTERACTION]  ${interaction.user.displayName} - ${interaction.commandName}`);
