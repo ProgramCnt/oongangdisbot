@@ -23,6 +23,7 @@ pnpm-debug.log*
 *.seed
 *.pid.lock
 data/
+/tools/cloudflared.exe
 
 # coverage / test output
 coverage/
