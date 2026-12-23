@@ -27,6 +27,7 @@ export async function getChzzkLive(
     url.search = new URLSearchParams({ size: '20', ...(next ? { next } : {}) }).toString();
     const response = await fetch(url, {
       headers: { 'Client-Id': clientId, 'Client-Secret': clientSecret },
+      signal: AbortSignal.timeout(15_000),
     });
     if (!response.ok) {
       throw new Error(`치지직 라이브 상태 조회 실패: HTTP ${response.status}`);
@@ -38,7 +39,7 @@ export async function getChzzkLive(
       return {
         id: String(live.liveId),
         title: live.liveTitle,
-        url: `https://chzzk.naver.com/live/${live.liveId}`,
+        url: `https://chzzk.naver.com/live/${channelId}`,
       };
     }
     next = payload.content?.page?.next;
@@ -71,7 +72,7 @@ export type YouTubeVideo = {
 };
 
 async function getJson<T>(url: URL): Promise<T> {
-  const response = await fetch(url);
+  const response = await fetch(url, { signal: AbortSignal.timeout(15_000) });
   if (!response.ok) {
     throw new Error(`YouTube API 조회 실패: HTTP ${response.status}`);
   }
