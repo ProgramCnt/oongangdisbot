@@ -1,4 +1,5 @@
 import type { Client } from 'discord.js';
+import { createHash } from 'node:crypto';
 
 import { loadNotificationConfig } from './config.js';
 import { getChzzkLive, getYouTubeUploads } from './sources.js';
@@ -8,10 +9,9 @@ const RETRY_DELAYS_MS = [0, 1_000, 3_000];
 
 export class NotificationService {
   private readonly config = loadNotificationConfig();
-  private readonly store = new NotificationStore();
   private polling = false;
 
-  constructor(private readonly client: Client<true>) {}
+  constructor(private readonly client: Client<true>, private readonly store = new NotificationStore()) {}
 
   async start(): Promise<void> {
     await this.store.load();
@@ -54,6 +54,7 @@ export class NotificationService {
 
       await this.send(
         this.config.chzzk.discordChannelId,
+        id,
         `🔴 웅앵잉 방송 시작!\n${live.title ?? '방송이 시작되었습니다.'}\n방송 보러 가기 → ${live.url}`,
       );
       await this.store.markDelivered(id);
@@ -82,6 +83,7 @@ export class NotificationService {
 
         await this.send(
           this.config.youtube.discordChannelId,
+          id,
           `📺 웅앵잉 새 영상 업로드!\n${video.title ?? '새 영상이 공개되었습니다.'}\n영상 보러 가기 → ${video.url}`,
         );
         await this.store.markDelivered(id);
@@ -92,7 +94,7 @@ export class NotificationService {
     }
   }
 
-  private async send(discordChannelId: string, content: string): Promise<void> {
+  private async send(discordChannelId: string, eventId: string, content: string): Promise<void> {
     const channel = await this.client.channels.fetch(discordChannelId);
     if (!channel?.isTextBased() || !channel.isSendable() || channel.isDMBased()) {
       throw new Error(`공지 채널 ${discordChannelId}은(는) 서버 텍스트 채널이 아닙니다.`);
@@ -100,25 +102,19 @@ export class NotificationService {
 
     const messageContent = this.config.roleId ? `<@&${this.config.roleId}>\n${content}` : content;
     let lastError: unknown;
+    // 같은 공지의 응답이 유실되어도 짧은 시간 내 재시도에는 같은 nonce를 쓴다.
+    const nonce = createHash('sha256').update(`${discordChannelId}:${eventId}`).digest('hex').slice(0, 24);
     for (const delay of RETRY_DELAYS_MS) {
       if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
       try {
         await channel.send({
           content: messageContent,
-          allowedMentions: { roles: this.config.roleId ? [this.config.roleId] : [] },
+          nonce, enforceNonce: true,
+          allowedMentions: { parse: [], roles: this.config.roleId ? [this.config.roleId] : [] },
         });
         return;
       } catch (error) {
         lastError = error;
-        try {
-          const recentMessages = await channel.messages.fetch({ limit: 20 });
-          if (recentMessages.some((message) => message.content === messageContent)) {
-            console.warn('[NOTIFICATION] 전송 응답은 실패했지만 같은 공지가 이미 확인되었습니다.');
-            return;
-          }
-        } catch (lookupError) {
-          console.warn('[NOTIFICATION] 전송 상태 확인 실패', lookupError);
-        }
       }
     }
     throw lastError;
