@@ -1,0 +1,29 @@
+{
+	admin off
+	persist_config off
+	default_bind {$BOT_LAN_IP:127.0.0.1}
+	servers {
+		protocols h1 h2
+	}
+	# Keep OAuth query strings out of reverse proxy error logs.
+	log default {
+		exclude http.log.error
+	}
+}
+
+http://bot.example.com {
+	redir https://bot.example.com{path} 308
+}
+
+https://bot.example.com {
+	@callback {
+		method GET
+		path /callback
+	}
+	handle @callback {
+		reverse_proxy 127.0.0.1:3000
+	}
+	handle {
+		respond 404
+	}
+}
