@@ -25,8 +25,8 @@ YouTube는 최근 업로드 25개를 조회한다. 처음 조회한 공개 영�
 고정 콜백 주소는 `https://bot.example.com/callback`이다. 치지직 개발자 센터의 로그인 리디렉션 URL과 `.env`의 `CHZZK_REDIRECT_URI`를 이 주소로 맞춘다. 봇은 `LINK_HOST=127.0.0.1`, `LINK_PORT=3000`으로 실행한다.
 
 1. [Caddy 공식 배포본](https://github.com/caddyserver/caddy/releases)을 `tools/caddy.exe`에 둔다. DNS의 www A 레코드는 현재 공인 IPv4를 가리켜야 한다. 공유기의 TCP 80과 443은 봇 PC의 같은 포트로 전달한다. 3000은 외부에 열지 않는다.
-2. PowerShell에서 `$env:BOT_LAN_IP`에 포트포워딩 대상 PC의 이더넷 IPv4를 지정한다. VPN 주소는 사용하지 않는다.
-3. 프로젝트 폴더에서 `.\tools\caddy.exe run --config .\Caddyfile`을 실행하고 별도 창에서 `npm run dev`로 봇을 시작한다.
+2. `.env`의 `BOT_LAN_IP`에 포트포워딩 대상 PC의 이더넷 IPv4를 입력한다. VPN 주소는 사용하지 않는다.
+3. PC 재부팅 후 프로젝트 폴더의 **`start-bot.bat`을 더블클릭**한다. 이미 실행 중인 프로그램은 건너뛰며 새로 실행한 프로그램의 로그는 한 창에 표시한다. `[BOT READY]`가 보이면 창을 최소화해 둔다. 창을 닫으면 이 창에서 시작한 프로그램도 종료된다. Windows 시작 프로그램에는 등록하지 않는다.
 4. Caddy는 HTTPS의 `GET /callback`만 봇에 전달한다. 주소를 직접 열면 취소·만료 안내(HTTP 400)가 정상이다. 실제 인증은 Discord에서 새 링크를 발급받아 확인한다. 공인 IP가 바뀌면 DNS를, 내부 IP가 바뀌면 포트포워딩 대상과 `BOT_LAN_IP`를 갱신한다.
 
 ### 고정 주소 대신 임시 터널로 테스트할 때
