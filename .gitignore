@@ -5,6 +5,13 @@ node_modules/
 dist/
 build/
 
+# Excel checklists are kept in Google Drive
+*.xls
+*.xlsx
+*.xlsm
+*.xlsb
+*.xls*.inspect.ndjson
+
 # environment variables
 .env
 .env.*
