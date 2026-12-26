@@ -25,6 +25,14 @@ export class LinkStore {
     return typeof value === 'string' ? value : undefined;
   }
 
+  // Older links may have several Discord accounts for one CHZZK account.
+  // Never guess which Discord member a viewer intended to use.
+  async discordUsers(guildId: string, channelId: string): Promise<string[]> {
+    await this.queue;
+    const members = (await this.read())[guildId] ?? {};
+    return Object.keys(members).filter((id) => members[id] === channelId);
+  }
+
   async set(guildId: string, userId: string, channelId: string): Promise<void> {
     const write = this.queue.then(async () => {
       const links = await this.read();
