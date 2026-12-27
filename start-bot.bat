@@ -1,7 +1,7 @@
 @echo off
 setlocal
 chcp 65001 >nul
-title Oongang - Discord Bot and Caddy
+title Oongang - Discord + CHZZK Chat + Caddy
 pushd "%~dp0" || exit /b 1
 node.exe "tools\start-bot.mjs"
 set "result=%errorlevel%"
