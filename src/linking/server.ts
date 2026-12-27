@@ -3,6 +3,7 @@ import type { Server } from 'node:http';
 import type { Client } from 'discord.js';
 import { getLinkConfig } from './config.js';
 import { consumeLink } from './state.js';
+import { grantLinkRole } from './role.js';
 import { LinkStore, linkStore } from './store.js';
 
 type ApiResult<T> = { code?: number; content?: T };
@@ -67,7 +68,8 @@ export async function startAccountLinkServer(client: Client, store: LinkStore = 
       }
       await member.setNickname(account.name, '치지직 계정 인증');
       await store.set(link.guildId, link.userId, account.channelId);
-      response.writeHead(200).end('치지직 인증과 서버 닉네임 변경이 완료되었습니다. 디스코드로 돌아가 주세요.');
+      const result = await grantLinkRole(member, link.guildId);
+      response.writeHead(200).end('치지직 인증과 서버 닉네임 변경이 완료되었습니다.' + result + ' 디스코드로 돌아가 주세요.');
     } catch (error) {
       console.error('[LINK] 치지직 인증 또는 닉네임 변경 실패:', error instanceof Error ? error.message : '알 수 없는 오류');
       response.writeHead(500).end('인증 또는 닉네임 변경에 실패했습니다. 봇 권한과 치지직 설정을 확인하고 다시 시도해 주세요.');

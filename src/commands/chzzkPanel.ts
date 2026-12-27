@@ -1,6 +1,6 @@
 import { MessageFlags, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import type { ChatInputCommandInteraction } from 'discord.js';
-import { panelRow } from '../linking/buttons.js';
+import { linkPanel } from '../linking/buttons.js';
 
 export default {
   data: new SlashCommandBuilder()
@@ -13,7 +13,7 @@ export default {
       await interaction.reply({ content: '서버 관리 권한이 필요합니다.', flags: MessageFlags.Ephemeral });
       return;
     }
-    await interaction.reply({ content: '치지직 계정을 연동하고, 이름을 바꾼 뒤 닉네임을 갱신할 수 있습니다.', components: [panelRow] });
+    await interaction.reply(linkPanel(interaction.guildId));
     try {
       const message = await interaction.fetchReply();
       await message.pin('치지직 계정 연동 패널');
