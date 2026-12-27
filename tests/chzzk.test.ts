@@ -60,6 +60,29 @@ test('연동 전에는 패널로 안내하고 재신청 시 채팅 작성자의 
   assert.match((await queue.handle(msg('!시참목록')))!, /새이름/);
 });
 
+test('미연동자와 탈퇴자에게 가입 링크와 연동 링크를 순서대로 안내하고 연동 후에만 접수한다', async t => {
+  const invite = 'https://discord.com/invite/' + 'a'.repeat(50);
+  const channel = panel.slice(0, panel.lastIndexOf('/'));
+  let state: Membership = { status: 'unlinked' };
+  const queue = new Participation('owner', join(await folder(t), 'queue.json'),
+    async () => state, guidance(gid, channel, invite, '출입문'));
+  await queue.handle(msg('!시참열기'));
+  for (const status of ['unlinked', 'missing'] as const) {
+    state = { status };
+    for (const cmd of ['!시참', '!연동', '!닉네임']) {
+      const lines = (await queue.handle(msg(cmd, 'viewer')))!.split('\n');
+      assert.match(lines[0]!, /#출입문에서 \/치지직연동 실행 후 !시참/);
+      assert.deepEqual(lines.slice(1), ['디스코드 서버 가입 → ' + invite, '연동 ' + channel]);
+      assert.ok(lines.every(line => ('[시참] ' + line).length <= 100));
+    }
+    assert.match((await queue.handle(msg('!시참목록')))!, /없습니다/);
+  }
+  state = await linked();
+  const reply = await queue.handle(msg('!시참', 'viewer'));
+  assert.match(reply!, /대기 1번/);
+  assert.doesNotMatch(reply!, /https:/);
+});
+
 test('선착순, 중복 방지, 취소, 마감 후 선정, 재시작과 종료 확인', async t => {
   const file = join(await folder(t), 'queue.json');
   const q = new Participation('owner', file, linked, guidance(gid));

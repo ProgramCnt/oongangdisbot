@@ -11,15 +11,15 @@ export function guidance(guildId: string, channelUrl?: string, invite?: string, 
   if (channelUrl) {
     const match = /^https:\/\/discord\.com\/channels\/(\d{17,20})\/\d{17,20}(\/\d{17,20})?$/.exec(channelUrl);
     if (match?.[1] !== guildId || channelUrl.length > 95) throw new Error('잘못된 CHZZK_CHAT_LINK_URL');
-    if (match[2]) action = '패널의 치지직 계정 연동';
-    links.push(channelUrl);
+    if (match[2]) action = '‘치지직 로그인으로 연동하기’ 버튼으로 연동';
   }
   if (invite) {
     if (!/^https:\/\/(discord\.gg\/|discord\.com\/invite\/)[\w-]{2,50}$/.test(invite)) {
       throw new Error('잘못된 CHZZK_CHAT_INVITE_URL');
     }
-    links.push('서버 가입 ' + invite);
+    links.push('디스코드 서버 가입 → ' + invite);
   }
+  if (channelUrl) links.push(invite ? '연동 ' + channelUrl : channelUrl);
   const name = channelName?.replace(/[\p{Cc}\p{Cf}#]/gu, '').slice(0, 18);
   return { action: (name ? '#' + name + '에서 ' : '') + action, links };
 }

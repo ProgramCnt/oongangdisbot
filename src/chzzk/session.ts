@@ -123,7 +123,7 @@ export function dispatcher(queue: Participation, send: (text: string) => Promise
     try {
       const reply = await queue.handle(chat);
       if (!reply) return;
-      const lines = reply.split('\n').filter(line => !line.startsWith('https://') || !replies.includes(line));
+      const lines = reply.split('\n').filter(line => !line.includes('https://') || !replies.includes(line));
       if (replies.length + lines.length <= 30) replies.push(...lines);
       else console.warn('[시참] 답변 대기 한도 초과. 명단은 처리했습니다.');
       void deliver();
