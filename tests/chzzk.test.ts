@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { LinkStore } from '../src/linking/store.js';
 import { ChatApi, redirectUri } from '../src/chzzk/api.js';
-import { discordLookup, guidance, type Membership } from '../src/chzzk/discord.js';
+import { chatGuildId, discordLookup, guidance, type Membership } from '../src/chzzk/discord.js';
 import { Participation } from '../src/chzzk/participation.js';
 import { dispatcher, listen, socketAddress } from '../src/chzzk/session.js';
 
@@ -22,6 +22,25 @@ const gid = '1234567890123456789';
 const panel = 'https://discord.com/channels/' + gid + '/1234567890123456789/1234567890123456789';
 const app = { channelId: 'owner', clientId: 'test', clientSecret: 'test-secret' };
 const linked = async (): Promise<Membership> => ({ status: 'linked', nickname: '서버별명' });
+
+test('시참 전용 서버에서만 연동을 조회하고 미인증자에게 가입과 인증 패널을 안내한다', async t => {
+  const other = '2234567890123456789';
+  assert.equal(chatGuildId({ GUILD_ID: other, CHZZK_CHAT_GUILD_ID: ' ' }), other);
+  const env = { GUILD_ID: other, CHZZK_CHAT_GUILD_ID: ' ' + gid + ' ' };
+  const selected = chatGuildId(env)!;
+  assert.equal(selected, gid);
+  const dir = await folder(t);
+  const store = new LinkStore(join(dir, 'links.json'));
+  await store.set(other, 'user', 'viewer');
+  const invite = 'https://discord.gg/test-invite';
+  const guide = guidance(selected, panel, invite, '역할지급');
+  const q = new Participation('owner', join(dir, 'queue.json'), discordLookup(selected, 'fake', store), guide);
+  const lines = (await q.handle(msg('!연동', 'viewer')))!.split('\n');
+  assert.match(lines[0]!, /#역할지급에서 .*치지직 로그인으로 연동하기/);
+  assert.deepEqual(lines.slice(1), ['디스코드 서버 가입 → ' + invite, '연동 ' + panel]);
+  assert.ok(lines.every(line => ('[시참] ' + line).length <= 100));
+  assert.throws(() => guidance(selected, panel.replace(gid, other)));
+});
 
 test('연동 전에는 패널로 안내하고 재신청 시 채팅 작성자의 계정으로만 접수한다', async t => {
   let state: Membership = { status: 'unlinked' };

@@ -5,6 +5,10 @@ export type Membership =
   | { status: 'linked'; nickname: string }
   | { status: 'unlinked' | 'missing' | 'ambiguous' | 'unavailable' };
 
+export function chatGuildId(env: NodeJS.ProcessEnv = process.env) {
+  return env.CHZZK_CHAT_GUILD_ID?.trim() || env.GUILD_ID?.trim();
+}
+
 export function guidance(guildId: string, channelUrl?: string, invite?: string, channelName?: string) {
   const links: string[] = [];
   let action = '/치지직연동 실행';
@@ -25,7 +29,7 @@ export function guidance(guildId: string, channelUrl?: string, invite?: string, 
 }
 
 export function discordLookup(
-  guildId = process.env.GUILD_ID?.trim(),
+  guildId = chatGuildId(),
   token = process.env.DISCORD_TOKEN?.trim(),
   store: LinkStore = linkStore,
 ) {

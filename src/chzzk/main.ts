@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { resolve } from 'node:path';
 import { ApiError, ChatApi, redirectUri } from './api.js';
 import { Participation } from './participation.js';
-import { discordLookup, guidance } from './discord.js';
+import { chatGuildId, discordLookup, guidance } from './discord.js';
 import { runChat } from './session.js';
 
 async function main() {
@@ -20,15 +20,15 @@ async function main() {
   }
   const dir = resolve('data', 'chat', channelId);
   const api = new ChatApi({ clientId, clientSecret, channelId }, resolve(dir, 'auth.json'));
-  const guildId = env.GUILD_ID?.trim();
+  const guildId = chatGuildId(env);
   if (!guildId || !/^\d{17,20}$/.test(guildId) || !env.DISCORD_TOKEN?.trim()) {
-    console.error('[시참] 연동 확인을 위해 GUILD_ID와 DISCORD_TOKEN을 설정하세요.');
+    console.error('[시참] CHZZK_CHAT_GUILD_ID 또는 GUILD_ID와 DISCORD_TOKEN을 확인하세요.');
     process.exitCode = 1;
     return;
   }
   const guide = guidance(guildId, env.CHZZK_CHAT_LINK_URL?.trim(), env.CHZZK_CHAT_INVITE_URL?.trim(),
     env.CHZZK_CHAT_CHANNEL_NAME?.trim());
-  const queue = new Participation(channelId, resolve(dir, 'queue-' + guildId + '.json'), discordLookup(), guide);
+  const queue = new Participation(channelId, resolve(dir, 'queue-' + guildId + '.json'), discordLookup(guildId), guide);
   const url = new URL(redirectUri);
   const authorized = Promise.withResolvers<void>();
   let loggingIn = false;
