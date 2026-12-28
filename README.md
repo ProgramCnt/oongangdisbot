@@ -1,4 +1,45 @@
-# 웅앵잉 Discord 봇
+# 웅앵잉 봇 — 치지직 방송 채팅과 디스코드를 연결한 시청자 참여 봇
+
+시청자가 치지직 방송 채팅에 `!시참`을 입력하면 봇이 디스코드 계정 연동과 서버 가입 여부를 확인하고 대기 번호를 발급한다. 방송인은 `!다음`으로 참가자를 선정하고, `!시참조회`로 참가자의 디스코드 닉네임을 방송인 전용 콘솔에서만 확인할 수 있다.
+
+**개발 시작일** 2026년 4월 2일 · **주요 기능 확장** 2026년 12월
+
+[실행](#실행) · [알림 설정](#알림-설정) · [계정 연동](#치지직-계정-인증과-닉네임-변경) · [시참 명령어](#치지직-방송-채팅에서-시참-진행)
+
+## 주요 기능과 설계
+
+| 기능 | 구현 방식 |
+| --- | --- |
+| [계정 인증과 역할 부여](src/linking/server.ts) | 본인에게만 보이는 10분짜리 일회용 링크로 인증하고 서버 닉네임을 변경한다. 역할 부여에 실패해도 연동 기록을 유지해 갱신 버튼으로 재시도할 수 있다. |
+| [선착순 대기열](src/chzzk/participation.ts) | 동시에 들어온 신청을 순서대로 처리해 중복 접수를 차단한다. 방송 채널과 디스코드 서버별로 대기자와 선정자를 저장해 재시작 후 복구한다. |
+| [서버별 연동 조회](src/chzzk/discord.ts) | 테스트 서버의 연동 기록이 운영 서버의 신청에 사용되지 않도록 조회 범위를 분리한다. 미연동 시청자에게는 서버 초대와 인증 패널 링크를 순서대로 안내한다. |
+| [방송과 영상 알림](src/notifications/service.ts) | 치지직 생방송과 YouTube 공개 영상의 식별자를 저장해 중복 공지를 방지한다. 두 플랫폼에서 동시에 알림이 발생해도 저장 요청을 순서대로 처리한다. |
+| [Windows 통합 실행](tools/start-bot.mjs) | 로그인 시 디스코드 봇, 치지직 시참 봇, Caddy를 함께 시작할 수 있다. 포트와 실행 경로를 확인해 이미 실행 중인 프로그램은 건너뛴다. |
+
+## 사용 기술
+
+| 구분 | 기술과 활용 |
+| --- | --- |
+| 언어와 실행 환경 | TypeScript, Node.js 24 |
+| 플랫폼 연동 | discord.js, Discord API, 치지직 Open API, YouTube Data API v3 |
+| 인증과 실시간 통신 | OAuth 2.0 계정 인증, WebSocket 기반 채팅 이벤트 구독과 재연결 |
+| 운영 | Caddy HTTPS 리버스 프록시, Windows 배치파일, PowerShell |
+| 테스트와 버전 관리 | `node:test`, Git, GitHub |
+| AI 개발 도구 | **OpenAI Codex**를 활용한 기능 구현, 오류 분석, 테스트 작성과 검증 |
+
+## 검증 결과
+
+2026년 12월 27일 기준 TypeScript 빌드와 [자동 테스트 18개](tests/)가 통과했다. 운영 환경에서는 인증 패널과 채널 권한, HTTPS 콜백 응답, 치지직 채팅 구독을 확인했다. 실제 방송 채팅에서의 봇 응답과 시청자의 첫 인증부터 신청까지의 과정은 실사용 확인이 남아 있다.
+
+## 개발 이력
+
+| 날짜 | 주요 작업 |
+| --- | --- |
+| 2026.04.02 | [저장소 초기화](https://github.com/ProgramCnt/oongangdisbot/commit/98ee814f6f45494bf8808fd40f4865239c3d9864) 및 [디스코드 명령어와 이벤트 처리 구현](https://github.com/ProgramCnt/oongangdisbot/commit/7dd1a134ff5e83e1bc28b31307ae44c3b9eba7cf) |
+| 2026.12.04 | [치지직 계정 연동과 방송·영상 알림 추가](https://github.com/ProgramCnt/oongangdisbot/commit/103dadb52cd1c4b4cd7bdb5db64a8c6d0f543d23) |
+| 2026.12.24 | [계정 연동 기록 저장, 닉네임 갱신 패널과 고정 도메인 HTTPS 콜백 구성](https://github.com/ProgramCnt/oongangdisbot/compare/103dadb52cd1c4b4cd7bdb5db64a8c6d0f543d23...01706bb8264192c501f4ed93c8dd7a04adcd543a) |
+| 2026.12.26 | [방송 채팅에서 시청자 참여 신청과 순번 관리, 참가자 선정 구현](https://github.com/ProgramCnt/oongangdisbot/commit/e0a478630477101ab2e0deee1e5fea3566edc0e4) |
+| 2026.12.27 | [통합 실행, 로그인 자동 실행, 인증 역할 부여와 시참 서버 분리](https://github.com/ProgramCnt/oongangdisbot/compare/860f84c5c9244994db7d73025c7d1f49e76d5abf...2d8e35292d983aa927c0d91b1cfe1b662cc47dbd) |
 
 ## 알림 설정
 
