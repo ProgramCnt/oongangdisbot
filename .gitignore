@@ -16,6 +16,12 @@ build/
 .env
 .env.*
 !.env.example
+*.bundle
+*.key
+*.pem
+*.p12
+*.pfx
+auth.json
 
 # logs
 logs/
