@@ -11,11 +11,11 @@
 	}
 }
 
-http://bot.example.com {
-	redir https://bot.example.com{path} 308
+http://{$BOT_DOMAIN} {
+	redir https://{$BOT_DOMAIN}{path} 308
 }
 
-https://bot.example.com {
+https://{$BOT_DOMAIN} {
 	@callback {
 		method GET
 		path /callback

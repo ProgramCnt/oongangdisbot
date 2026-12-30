@@ -1,6 +1,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync, accessSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
+import { isIPv4, isIP } from 'node:net';
 import { join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -40,7 +41,21 @@ function runningServices(ip) {
     { env: { ...process.env, BOT_LAN_IP: ip }, encoding: 'utf8', windowsHide: true, timeout: 30000 });
 }
 
-export function startServices(ip, listeners, run = launch) {
+// Derive the Caddy site from the exact OAuth URL without passing the .env secrets to Caddy.
+export function caddySettings(config) {
+  const ip = config.BOT_LAN_IP;
+  if (!isIPv4(ip)) throw new Error('.env의 BOT_LAN_IP에 PC의 IPv4 주소를 입력하세요.');
+  const url = URL.parse(config.CHZZK_REDIRECT_URI ?? '');
+  if (!url || url.protocol !== 'https:' || url.port || url.username || url.password ||
+      url.pathname !== '/callback' || url.search || url.hash || isIP(url.hostname) ||
+      url.hostname.length > 253 || !url.hostname.includes('.') ||
+      !url.hostname.split('.').every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) {
+    throw new Error('CHZZK_REDIRECT_URI를 https://bot.example.com/callback 형식으로 설정하세요.');
+  }
+  return { ip, domain: url.hostname };
+}
+
+export function startServices({ ip, domain }, listeners, run = launch) {
   const active = new Set(listeners.trim().split(/\s+/));
   for (const item of active) {
     if (item.startsWith('busy')) throw new Error(`${item.slice(4)}번 포트를 다른 프로그램이 사용 중입니다.`);
@@ -49,7 +64,7 @@ export function startServices(ip, listeners, run = launch) {
     throw new Error('Caddy가 80과 443 중 한 포트에서만 실행 중입니다. 설정을 확인하세요.');
   }
   const services = [
-    ['caddy443', 'Caddy', caddy, ['run', '--config', 'Caddyfile'], { ...process.env, BOT_LAN_IP: ip }],
+    ['caddy443', 'Caddy', caddy, ['run', '--config', 'Caddyfile'], { ...process.env, BOT_LAN_IP: ip, BOT_DOMAIN: domain }],
     ['bot', 'Discord', process.execPath, ['--import', 'tsx', bot]],
     ['chat', '시참', process.execPath, ['--import', 'tsx', chat]],
   ];
@@ -80,8 +95,8 @@ function launch(label, program, args, env = process.env) {
 
 async function main() {
   const config = parse(readFileSync('.env'));
-  const ip = config.BOT_LAN_IP;
-  if (!ip) throw new Error('.env에 BOT_LAN_IP를 설정하세요.');
+  const settings = caddySettings(config);
+  const { ip } = settings;
   for (const file of [caddy, 'Caddyfile', bot, chat]) accessSync(file);
   import.meta.resolve('tsx');
   // A reboot can leave the Ethernet adapter waiting for DHCP.
@@ -90,7 +105,7 @@ async function main() {
     if (i >= 15) throw new Error(`이 PC에 ${ip} 주소가 없습니다. BOT_LAN_IP와 공유기 포트포워딩을 확인하세요.`);
     await wait(2000);
   }
-  startServices(ip, runningServices(ip));
+  startServices(settings, runningServices(ip));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch(error => {
